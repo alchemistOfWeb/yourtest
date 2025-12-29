@@ -18,7 +18,9 @@ class Quiz(Base):
     owner: Mapped["User"] = relationship("User", back_populates="quizzes")
     questions: Mapped[list["Question"]] = relationship("Question", back_populates="quiz")
     comments: Mapped[list["Comment"]] = relationship("Comment", back_populates="quiz")
+    user_quiz_attempts: Mapped[list["UserQuizAttempt"]] = relationship("UserQuizAttempt", back_populates="quiz")
     
+
     time_limit_sec: Mapped[int | None] = mapped_column(nullable=True)
     shuffle_questions: Mapped[bool] = mapped_column(nullable=False, server_default=text("false"))
     shuffle_options: Mapped[bool] = mapped_column(nullable=False, server_default=text("false"))
@@ -94,7 +96,9 @@ class UserQuizAttempt(Base):
 
     id: Mapped[int_pk]
     user_id: Mapped[Annotated[int, mapped_column(ForeignKey("users.id"), index=True)]]
+    user: Mapped["User"] = relationship("User", back_populates="quiz_attempts")
     quiz_id: Mapped[Annotated[int, mapped_column(ForeignKey("quizzes.id"), index=True)]]
+    quiz: Mapped["Quiz"] = relationship("Quiz", back_populates="user_quiz_attempts")
 
     answers: Mapped[dict[str, Any]] = mapped_column(
         JSONB,

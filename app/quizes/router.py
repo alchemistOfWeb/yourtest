@@ -1,10 +1,12 @@
-from fastapi import APIRouter
+from fastapi import APIRouter, Query
 from app.quizes.dao import QuizDAO, QuestionDAO
 from fastapi import HTTPException
 from app.quizes.schemas import (
     QuizAddSchema, QuizResponseSchema,
     QuestionResponseSchema, QuestionAddSchema, QuestionUpdateSchema
 )
+from app.quizes.models import Quiz
+# from sqlalchemy import select, and_
 
 
 router = APIRouter(prefix='/quizzes', tags=['Quizzes Management'])
@@ -13,6 +15,29 @@ router = APIRouter(prefix='/quizzes', tags=['Quizzes Management'])
 async def get_quizzes() -> dict[str, list[QuizResponseSchema]]:
     quizzes: list[QuizResponseSchema] = await QuizDAO.find_all() # type: ignore
     return {"quizzes": quizzes}
+
+
+@router.get("/search/")
+async def search_quizzes(
+    owner_id: int | None = None,
+    title_contains: str | None = None,
+    desc_contains: str | None = None,
+    sort_by: str = Query("id", pattern="^(id|title|owner_id|created_at)$"),
+    sort_dir: str = Query("asc", pattern="^(asc|desc)$"),
+    limit: int = 50,
+    offset: int = 0,
+) -> dict[str, list[QuizResponseSchema]]:
+    quizzes = await QuizDAO.search(
+        owner_id=owner_id,
+        title_contains=title_contains,
+        desc_contains=desc_contains,
+        sort_by=sort_by,
+        sort_dir=sort_dir,
+        limit=limit,
+        offset=offset,
+    )
+    return {"quizzes": [QuizResponseSchema.model_validate(q) for q in quizzes]}
+
 
 @router.post("/add/")
 async def add_quiz(quiz: QuizAddSchema) -> dict:
@@ -93,3 +118,6 @@ async def delete_question(quiz_id: int, question_id: int) -> dict:
     if not ok:
         raise HTTPException(status_code=404, detail="Question not found")
     return {"message": "Question deleted successfully!"}
+
+
+###### TODO: attempts

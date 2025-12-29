@@ -1,6 +1,6 @@
 from typing import Optional
 import re
-from pydantic import BaseModel, Field, EmailStr, field_validator
+from pydantic import BaseModel, ConfigDict, Field, EmailStr, field_validator
 from typing import Any
 
 
@@ -14,6 +14,7 @@ class QuizResponseSchema(BaseModel):
     owner_id: int
     title: str
     description: Optional[str]
+    model_config = ConfigDict(from_attributes=True)
     
 
 
