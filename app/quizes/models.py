@@ -19,7 +19,7 @@ class Quiz(Base):
     questions: Mapped[list["Question"]] = relationship("Question", back_populates="quiz")
     comments: Mapped[list["Comment"]] = relationship("Comment", back_populates="quiz")
     user_quiz_attempts: Mapped[list["UserQuizAttempt"]] = relationship("UserQuizAttempt", back_populates="quiz")
-    
+
 
     time_limit_sec: Mapped[int | None] = mapped_column(nullable=True)
     shuffle_questions: Mapped[bool] = mapped_column(nullable=False, server_default=text("false"))
@@ -114,6 +114,12 @@ class UserQuizAttempt(Base):
     #     {"question_id": 13, "type": "number", "value": 42}
     #   ]
     # }
+
+    status: Mapped[str] = mapped_column(
+        Text,
+        nullable=False,
+        server_default=text("'in_progress'"),
+    )
 
     created_at: Mapped[created_at]
     updated_at: Mapped[updated_at]
