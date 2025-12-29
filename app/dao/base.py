@@ -12,11 +12,20 @@ class BaseDAO:
     model: Type[Base] = None  # type: ignore
 
     @classmethod
-    async def find_all(cls):
+    async def find_all(cls, **filter_by):
         async with async_session_maker() as session:
-            query = sqlalchemy_select(cls.model)
+            query = sqlalchemy_select(cls.model).filter_by(**filter_by)
             result = await session.execute(query)
             return result.scalars().all()
+        
+    
+        
+    @classmethod
+    async def find_by_id(cls, id_):
+        async with async_session_maker() as session:
+            query = sqlalchemy_select(cls.model).where(cls.model.id == id_)
+            result = await session.execute(query)
+            return result.scalars().first()
         
     @classmethod
     async def add(cls, **values):
