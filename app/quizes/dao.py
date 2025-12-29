@@ -1,12 +1,45 @@
 from app.dao.base import BaseDAO
-from app.quizes.models import Quiz, Question
-from sqlalchemy import select
+from app.quizes.models import Quiz, Question, UserQuizAttempt
+from datetime import datetime, timedelta
+from app.users.models import User
+from sqlalchemy import select, update
 from typing import Optional
 from app.database import async_session_maker
+
+from sqlalchemy import func
+from typing import Any
 
 
 class QuizDAO(BaseDAO):
     model = Quiz
+
+
+    @classmethod
+    async def get_with_owner(cls, quiz_id: int):
+        stmt = (
+            select(Quiz, User)
+            .join(User, User.id == Quiz.owner_id)
+            .where(Quiz.id == quiz_id)
+        )
+        async with async_session_maker() as session:
+            res = await session.execute(stmt)
+            row = res.first()
+            return row 
+
+    @classmethod
+    async def count_by_owner(cls) -> list[dict[str, Any]]:
+        stmt = (
+            select(
+                Quiz.owner_id.label("owner_id"),
+                func.count(Quiz.id).label("quizzes_count"),
+            )
+            .group_by(Quiz.owner_id)
+            .order_by(func.count(Quiz.id).desc())
+        )
+        async with async_session_maker() as session:
+            res = await session.execute(stmt)
+            rows = res.all()
+            return [{"owner_id": r.owner_id, "quizzes_count": r.quizzes_count} for r in rows]
 
     @classmethod
     async def search(
@@ -45,3 +78,28 @@ class QuizDAO(BaseDAO):
 
 class QuestionDAO(BaseDAO):
     model = Question
+
+
+class AttemptDAO(BaseDAO):
+    model = UserQuizAttempt
+
+    @classmethod
+    async def expire_old_for_quiz(cls, quiz_id: int, minutes: int) -> int:
+        cutoff = datetime.now() - timedelta(minutes=minutes)
+
+        stmt = (
+            update(UserQuizAttempt)
+            .where(
+                UserQuizAttempt.quiz_id == quiz_id,
+                UserQuizAttempt.status == "in_progress",
+                UserQuizAttempt.updated_at < cutoff,
+            )
+            .values(status="expired")
+            .returning(UserQuizAttempt.id)
+        )
+
+        async with async_session_maker() as session:
+            res = await session.execute(stmt)
+            updated_ids = res.scalars().all()
+            await session.commit()
+            return len(updated_ids)

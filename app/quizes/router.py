@@ -1,11 +1,13 @@
 from fastapi import APIRouter, Query
-from app.quizes.dao import QuizDAO, QuestionDAO
+from app.quizes.dao import QuizDAO, QuestionDAO, AttemptDAO
 from fastapi import HTTPException
 from app.quizes.schemas import (
     QuizAddSchema, QuizResponseSchema,
     QuestionResponseSchema, QuestionAddSchema, QuestionUpdateSchema
 )
 from app.quizes.models import Quiz
+from app.users.schemas import UserResponseSchema
+
 # from sqlalchemy import select, and_
 
 
@@ -13,6 +15,7 @@ router = APIRouter(prefix='/quizzes', tags=['Quizzes Management'])
 
 @router.get("/")
 async def get_quizzes() -> dict[str, list[QuizResponseSchema]]:
+    # Task 7 - Pagination
     quizzes: list[QuizResponseSchema] = await QuizDAO.find_all() # type: ignore
     return {"quizzes": quizzes}
 
@@ -27,6 +30,7 @@ async def search_quizzes(
     limit: int = 50,
     offset: int = 0,
 ) -> dict[str, list[QuizResponseSchema]]:
+    # Task 5: SELECT WHERE and SORT BY
     quizzes = await QuizDAO.search(
         owner_id=owner_id,
         title_contains=title_contains,
@@ -38,6 +42,27 @@ async def search_quizzes(
     )
     return {"quizzes": [QuizResponseSchema.model_validate(q) for q in quizzes]}
 
+
+
+@router.get("/stats/by-owner/")
+async def quizzes_count_by_owner():
+    # Task 5: GROUP
+    data = await QuizDAO.count_by_owner()
+    return {"stats": data}
+
+
+@router.get("/{quiz_id}/with-owner/")
+async def get_quiz_with_owner(quiz_id: int):
+    # Task 5: JOIN
+    row = await QuizDAO.get_with_owner(quiz_id)
+    if not row:
+        raise HTTPException(status_code=404, detail="Quiz not found")
+
+    quiz, owner = row
+    return {
+        "quiz": QuizResponseSchema.model_validate(quiz),
+        "owner": UserResponseSchema.model_validate(owner),
+    }
 
 @router.post("/add/")
 async def add_quiz(quiz: QuizAddSchema) -> dict:
@@ -121,3 +146,12 @@ async def delete_question(quiz_id: int, question_id: int) -> dict:
 
 
 ###### TODO: attempts
+
+
+@router.patch("/{quiz_id}/attempts/expire/")
+async def expire_attempts(
+    quiz_id: int,
+    minutes: int = Query(30, ge=1, le=60 * 24 * 30),
+):
+    updated = await AttemptDAO.expire_old_for_quiz(quiz_id=quiz_id, minutes=minutes)
+    return {"updated_attempts": updated}
