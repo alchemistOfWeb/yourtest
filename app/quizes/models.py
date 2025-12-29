@@ -15,6 +15,8 @@ class Quiz(Base):
     description: Mapped[str_null_false]
     owner_id: Mapped[Annotated[int, mapped_column(ForeignKey("users.id"))]]
     owner: Mapped["User"] = relationship("User", back_populates="quizzes")
+    questions: Mapped[list["Question"]] = relationship("Question", back_populates="quiz")
+    comments: Mapped[list["Comment"]] = relationship("Comment", back_populates="quiz")
 
 
 class Question(Base):
