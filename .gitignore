@@ -1,3 +1,5 @@
 **/__pycache__
 desktop.ini
 poetry.lock
+.env
+.vscode
