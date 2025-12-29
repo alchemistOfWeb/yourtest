@@ -14,9 +14,14 @@ from app.users.schemas import UserResponseSchema
 router = APIRouter(prefix='/quizzes', tags=['Quizzes Management'])
 
 @router.get("/")
-async def get_quizzes() -> dict[str, list[QuizResponseSchema]]:
-    # Task 7 - Pagination
-    quizzes: list[QuizResponseSchema] = await QuizDAO.find_all() # type: ignore
+async def get_quizzes(
+    limit: int = Query(50, ge=1, le=200),
+    offset: int = Query(0, ge=0),
+) -> dict[str, list[QuizResponseSchema]]:
+    # Task 7 pagination
+    quizzes: list[QuizResponseSchema] = await QuizDAO.find_all(
+        limit=limit, offset=offset, order_by="id", order_dir="asc") # type: ignore
+    
     return {"quizzes": quizzes}
 
 

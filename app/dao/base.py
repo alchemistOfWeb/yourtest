@@ -12,9 +12,24 @@ class BaseDAO:
     model: Type[Base] = None  # type: ignore
 
     @classmethod
-    async def find_all(cls, **filter_by):
+    async def find_all(cls, 
+                       limit: int | None = None,
+                       offset: int | None = None,
+                       order_by=None,
+                       order_dir: str = "asc",
+                       **filter_by):
         async with async_session_maker() as session:
             query = sqlalchemy_select(cls.model).filter_by(**filter_by)
+
+            if order_by is not None:
+                col = getattr(cls.model, order_by) if isinstance(order_by, str) else order_by
+                query = query.order_by(col.asc() if order_dir == "asc" else col.desc())
+
+            if offset is not None:
+                query = query.offset(offset)
+            if limit is not None:
+                query = query.limit(limit)
+            
             result = await session.execute(query)
             return result.scalars().all()
         
