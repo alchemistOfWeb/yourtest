@@ -15,6 +15,18 @@ class UsersAddSchema(BaseModel):
             raise ValueError("Username must be alphanumeric")
         return v
 
+class UserUpdateSchema(BaseModel):
+    username: Optional[str] = None
+    email: Optional[EmailStr] = None
+    full_name: Optional[str] = None
+    bio: Optional[str] = None
+
+    @field_validator("username")
+    def username_must_be_alphanumeric(cls, v):
+        if not re.match(r"^[a-zA-Z0-9_]+$", v):
+            raise ValueError("Username must be alphanumeric")
+        return v
+
 class UserResponseSchema(BaseModel):
     id: int
     username: str

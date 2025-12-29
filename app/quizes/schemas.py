@@ -1,6 +1,8 @@
 from typing import Optional
 import re
 from pydantic import BaseModel, Field, EmailStr, field_validator
+from typing import Any
+
 
 class QuizAddSchema(BaseModel):
     title: str = Field(min_length=3, max_length=100)
@@ -13,3 +15,24 @@ class QuizResponseSchema(BaseModel):
     title: str
     description: Optional[str]
     
+
+
+class QuestionAddSchema(BaseModel):
+    quiz_id: int
+    question_text: str
+    config: dict[str, Any]
+
+
+class QuestionUpdateSchema(BaseModel):
+    question_text: Optional[str] = None
+    config: Optional[dict[str, Any]] = None
+
+
+class QuestionResponseSchema(BaseModel):
+    id: int
+    quiz_id: int
+    question_text: str
+    config: dict[str, Any]
+
+    class Config:
+        from_attributes = True

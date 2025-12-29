@@ -1,6 +1,10 @@
 from fastapi import APIRouter
-from app.quizes.dao import QuizDAO
-from app.quizes.schemas import QuizAddSchema, QuizResponseSchema
+from app.quizes.dao import QuizDAO, QuestionDAO
+from fastapi import HTTPException
+from app.quizes.schemas import (
+    QuizAddSchema, QuizResponseSchema,
+    QuestionResponseSchema, QuestionAddSchema, QuestionUpdateSchema
+)
 
 
 router = APIRouter(prefix='/quizzes', tags=['Quizzes Management'])
@@ -18,3 +22,74 @@ async def add_quiz(quiz: QuizAddSchema) -> dict:
         return {"message": "Quiz added successfully!", "quiz": quiz}
     else:
         return {"message": "Error adding quiz!"}
+    
+@router.get("/{quiz_id}/")
+async def get_quiz_by_id(quiz_id: int) -> dict[str, QuizResponseSchema | str]:
+    quiz: QuizResponseSchema | None = await QuizDAO.find_by_id(quiz_id) # type: ignore
+    if quiz:
+        return {"quiz": quiz}
+    else:
+        return {"message": "Quiz not found!"}
+    
+@router.put("/update/{quiz_id}/")
+async def update_quiz(quiz_id: int, quiz: QuizAddSchema) -> dict[str, str]:
+    updated_count = await QuizDAO.update(
+        filter_by={"id": quiz_id},
+        **quiz.model_dump()
+    )
+
+    if updated_count:
+        return {"message": "Quiz updated successfully!"}
+    else:
+        return {"message": "Error updating quiz!"}
+    
+@router.delete("/delete/{quiz_id}/")
+async def delete_quiz(quiz_id: int) -> dict[str, str]:
+    deleted_count = await QuizDAO.delete(id=quiz_id)
+    if deleted_count:
+        return {"message": "Quiz deleted successfully!"}
+    else:
+        return {"message": "Error deleting quiz!"}
+    
+
+############# QUESTIONS #############
+
+@router.get("/{quiz_id}/questions/")
+async def get_questions(quiz_id: int) -> dict[str, list[QuestionResponseSchema]]:
+    questions = await QuestionDAO.find_all(filter_by={"quiz_id": quiz_id})
+    return {"questions": [QuestionResponseSchema.model_validate(q) for q in questions]}
+
+
+@router.get("/{quiz_id}/questions/{question_id}/")
+async def get_question(quiz_id: int, question_id: int) -> dict[str, QuestionResponseSchema]:
+    q = await QuestionDAO.find_by_id(question_id)
+    if not q:
+        raise HTTPException(status_code=404, detail="Question not found")
+    return {"question": QuestionResponseSchema.model_validate(q)}
+
+
+@router.post("/{quiz_id}/questions/add/")
+async def add_question(quiz_id: int, payload: QuestionAddSchema) -> dict:
+    created = await QuestionDAO.add(**payload.model_dump(), quiz_id=quiz_id)
+    return {"message": "Question added successfully!", "question": QuestionResponseSchema.model_validate(created)}
+
+
+@router.put("/{quiz_id}/questions/{question_id}/")
+async def update_question(quiz_id: int, question_id: int, payload: QuestionUpdateSchema) -> dict:
+    update_data = {k: v for k, v in payload.model_dump().items() if v is not None}
+    if not update_data:
+        raise HTTPException(status_code=400, detail="No fields to update")
+
+    updated = await QuestionDAO.update(question_id, **update_data)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Question not found")
+
+    return {"message": "Question updated successfully!", "question": QuestionResponseSchema.model_validate(updated)}
+
+
+@router.delete("/{quiz_id}/questions/{question_id}/")
+async def delete_question(quiz_id: int, question_id: int) -> dict:
+    ok = await QuestionDAO.delete(id=question_id)
+    if not ok:
+        raise HTTPException(status_code=404, detail="Question not found")
+    return {"message": "Question deleted successfully!"}
