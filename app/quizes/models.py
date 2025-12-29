@@ -8,6 +8,8 @@ if TYPE_CHECKING:
 
 
 class Quiz(Base):
+    __tablename__ = "quizzes" # type: ignore
+
     id: Mapped[int_pk]
     title: Mapped[str_unique]
     description: Mapped[str_null_false]
@@ -19,12 +21,11 @@ class Question(Base):
     id: Mapped[int_pk]
     quiz_id: Mapped[Annotated[int, mapped_column(ForeignKey("quizzes.id"))]]
     quiz: Mapped["Quiz"] = relationship("Quiz", back_populates="questions")
-    question_text: Mapped[Text]
+    question_text: Mapped[str_null_false]
 
 
 class Comment(Base):
     id: Mapped[int_pk]
     quiz_id: Mapped[Annotated[int, mapped_column(ForeignKey("quizzes.id"))]]
     quiz: Mapped["Quiz"] = relationship("Quiz", back_populates="comments")
-    content: Mapped[Text]
-
+    content: Mapped[str_null_false]
