@@ -4,7 +4,7 @@ import requests
 
 print("Starting data insertion via REST API...")
 
-BASE_URL = "http://localhost:8000"
+BASE_URL = "http://localhost:8002"
 
 USERS_COUNT = 1_000
 QUIZZES_COUNT = 10_000
@@ -26,7 +26,7 @@ def make_user(i: int) -> dict:
     return {
         "email": f"{uname}@example.com",
         "username": uname,
-        "password": "password123",
+        "full_name": f"Full Name {rand_str(12)}",
     }
 
 
@@ -82,7 +82,7 @@ def make_question(i: int) -> dict:
     }
 
 
-# Create users
+########## CREATE USERS ##########
 user_ids: list[int] = []
 for i in range(USERS_COUNT):
     payload = make_user(i)
@@ -90,6 +90,7 @@ for i in range(USERS_COUNT):
     r.raise_for_status()
 
     data = r.json()
+    print(data)
     user_ids.append(data["user"]["id"])
 
     if (i + 1) % 100 == 0:
@@ -97,8 +98,9 @@ for i in range(USERS_COUNT):
 
 print("Users inserted. Creating quizzes and questions...")
 
-# Create quizzes + questions
+########## CREATE QUIZZES + QUESTIONS ##########
 question_counter = 0
+
 
 for i in range(QUIZZES_COUNT):
     owner_id = random.choice(user_ids)
@@ -108,6 +110,7 @@ for i in range(QUIZZES_COUNT):
     rq.raise_for_status()
 
     qdata = rq.json()
+    print(qdata)
     quiz_id = qdata["quiz"]["id"]
 
     num_questions = random.randint(QUESTIONS_MIN, QUESTIONS_MAX)
@@ -117,6 +120,7 @@ for i in range(QUIZZES_COUNT):
         # Adds questions under a quiz route.
         rqq = session.post(f"{BASE_URL}/quizzes/{quiz_id}/questions/add/", json=question_payload, timeout=30)
         rqq.raise_for_status()
+        print(rqq.json())
 
         question_counter += 1
 

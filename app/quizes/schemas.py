@@ -19,7 +19,6 @@ class QuizResponseSchema(BaseModel):
 
 
 class QuestionAddSchema(BaseModel):
-    quiz_id: int
     question_text: str
     config: dict[str, Any]
 

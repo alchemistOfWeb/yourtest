@@ -33,3 +33,6 @@ class UserResponseSchema(BaseModel):
     email: EmailStr
     full_name: str
     bio: Optional[str]
+
+    class Config:
+        from_attributes = True

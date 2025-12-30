@@ -72,12 +72,11 @@ async def get_quiz_with_owner(quiz_id: int):
 @router.post("/add/")
 async def add_quiz(quiz: QuizAddSchema) -> dict:
     check = await QuizDAO.add(**quiz.model_dump())
+    return {
+        "message": "Quiz added successfully!", 
+        "quiz": QuizResponseSchema.model_validate(check)
+    }
 
-    if check:
-        return {"message": "Quiz added successfully!", "quiz": quiz}
-    else:
-        return {"message": "Error adding quiz!"}
-    
 @router.get("/{quiz_id}/")
 async def get_quiz_by_id(quiz_id: int) -> dict[str, QuizResponseSchema | str]:
     quiz: QuizResponseSchema | None = await QuizDAO.find_by_id(quiz_id) # type: ignore
@@ -125,8 +124,11 @@ async def get_question(quiz_id: int, question_id: int) -> dict[str, QuestionResp
 
 @router.post("/{quiz_id}/questions/add/")
 async def add_question(quiz_id: int, payload: QuestionAddSchema) -> dict:
-    created = await QuestionDAO.add(**payload.model_dump(), quiz_id=quiz_id)
-    return {"message": "Question added successfully!", "question": QuestionResponseSchema.model_validate(created)}
+    created = await QuestionDAO.add(quiz_id=quiz_id, **payload.model_dump())
+    return {
+        "message": "Question added successfully!", 
+        "question": QuestionResponseSchema.model_validate(created)
+    }
 
 
 @router.put("/{quiz_id}/questions/{question_id}/")

@@ -13,10 +13,10 @@ async def get_users() -> dict[str, list[UserResponseSchema]]:
 @router.post("/add/")
 async def register_user(user: UsersAddSchema) -> dict:
     check = await UserDAO.add(**user.model_dump())
-    if check:
-        return {"message": "User added successfully!", "user": user}
-    else:
-        return {"message": "Error adding user!"}
+    return {
+        "message": "User added successfully!",
+        "user": UserResponseSchema.model_validate(check),
+    }
 
 @router.get("/{user_id}/")
 async def get_user_by_id(user_id: int) -> dict[str, UserResponseSchema | str]:
